@@ -3,6 +3,7 @@ dist/
 test-results/
 playwright-report/
 .vite/
+.vercel/
 .env
 .env.*
 *.local
