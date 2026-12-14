@@ -379,6 +379,9 @@ test('Venta nueva hasta devolución desde formularios', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Cliente de ensayo', exact: true }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Crear primera cotización' }),
+  ).toBeVisible()
   await page.goto('/clientes/CLI-001')
   await page.getByRole('button', { name: 'Nueva cotización' }).click()
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click()
@@ -747,4 +750,97 @@ test('Auditoría de Globalplast y descarga de un recibo original de 2023', async
   await page.getByRole('button', { name: 'Contratos', exact: true }).click()
   await page.getByLabel('Periodo de registros').selectOption('2023')
   await expect(page.getByRole('table')).toContainText('ALQ-DEMO-031')
+})
+
+test('Expediente integral con filtros, documentos y estados independientes', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  const period = page.getByLabel('Periodo de operaciones')
+  for (const [customer, year, code] of [
+    ['008', '2023', '031'],
+    ['007', '2024', '007'],
+  ]) {
+    await page.goto('/clientes/CLI-' + customer)
+    if (customer === '008')
+      await expect(page.locator('.op-years>section>h3')).toHaveText([
+        '2026',
+        '2025',
+        '2024',
+        '2023',
+      ])
+    await period.selectOption(year)
+    const toggle = page
+      .locator('.operation-toggle')
+      .filter({ hasText: 'ALQ-DEMO-' + code })
+    await toggle.click()
+    const cycle = page.locator('.cycle')
+    await expect(cycle).toContainText('Factura emitida')
+    await cycle.getByLabel('Mostrar etapas').selectOption('Pagos')
+    await cycle.locator('.stage-doc button:first-child').first().click()
+    await expect(page.locator('dialog .sheet')).toContainText('/' + year)
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(period).toHaveValue(year)
+    const download = page.waitForEvent('download', { timeout: 15000 })
+    await cycle.locator('.stage-doc button:last-child').first().click()
+    expect(
+      (await readFile((await (await download).path())!)).toString('latin1'),
+    ).toContain('/' + year)
+    await toggle.click()
+    await expect(cycle).toHaveCount(0)
+  }
+  await page.goto('/clientes/CLI-005')
+  await page
+    .locator('.operation-toggle')
+    .filter({ hasText: 'Reservado' })
+    .click()
+  await expect(page.locator('.cycle')).toContainText('Entrega prevista')
+  await expect(page.locator('.cycle')).not.toContainText('Factura emitida')
+  await expect(page.locator('.cycle')).not.toContainText('Entrega e inicio')
+  await page.goto('/clientes/CLI-017')
+  const closed = page
+    .locator('.operation-toggle')
+    .filter({ hasText: 'Finalizado' })
+  await expect(closed).toContainText('Vencido')
+  await closed.click()
+  await expect(page.locator('.cycle')).toContainText('Reversión del pago')
+  expect(errors).toEqual([])
+})
+
+test('Abono contextual conserva la operación y actualiza la cartera', async ({
+  page,
+}) => {
+  await page.goto('/clientes/CLI-013')
+  await page.getByLabel('Buscar operación').fill('TRF-DEMO-1303')
+  await page.locator('.operation-toggle').click()
+  const cycle = page.locator('.cycle')
+  await expect(cycle.locator('.schedule>div')).toHaveCount(4)
+  const billing = cycle.locator('.stage-group').filter({ hasText: 'Facturación' })
+  await expect(billing).not.toHaveAttribute('open', '')
+  await billing.locator(':scope > summary').click()
+  await expect(billing).toContainText('30/11/2026 · 9 días de atraso')
+  await expect(billing).toContainText('30/12/2026 · Faltan 21 días')
+  await expect(billing).toContainText('Pagada el 05/11/2026')
+  await expect(cycle.locator('.commitment')).toContainText('4 días de incumplimiento')
+  await expect(cycle).toContainText('Incumplido')
+  await expect(cycle).toContainText('24,150.00')
+  await cycle.getByLabel('Mostrar etapas').selectOption('Pagos')
+  await expect(cycle.locator('.stage')).toHaveCount(3)
+  await cycle.getByRole('button', { name: 'Registrar abono' }).click()
+  await page.getByLabel('Importe', { exact: true }).fill('2000')
+  await page.getByLabel('Referencia de operación').fill('PRUEBA-360')
+  await page.getByRole('button', { name: 'Revisar abono' }).click()
+  await page.getByRole('button', { name: 'Confirmar registro' }).click()
+  await expect(cycle).toContainText('PRUEBA-360')
+  await expect(cycle).toContainText('17,250.00')
+  await expect(cycle.locator('.stage')).toHaveCount(4)
+  await page.goto('/facturas/FAC-DEMO-013')
+  await expect(page.locator('.summary')).toContainText('3,450.00')
+  await page.goto('/dashboard')
+  await expect(page.locator('.kpi').nth(2)).toContainText('30,888.10')
 })

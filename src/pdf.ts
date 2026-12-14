@@ -3,6 +3,10 @@ import { get } from './domain'
 import { download, original } from './storage'
 import { DEMO_NOTICE } from './money-view'
 import { presetById } from './customer-presets'
+export const documentText = (value: string) =>
+  value
+    .replaceAll('ciclo(s)', 'periodo(s) de alquiler')
+    .replaceAll('por ciclo', 'por periodo de alquiler')
 export const footer =
   'Documento de demostración. No válido para efectos tributarios ni como acreditación bancaria.'
 export async function pdf(s: State, d: Doc) {
@@ -112,7 +116,9 @@ export async function pdf(s: State, d: Doc) {
     )
     y += 4
   }
-  for (const [label, val] of d.lines) {
+  for (const [key, value] of d.lines) {
+    const label = documentText(key),
+      val = documentText(value)
     p.setFontSize(10)
     const height =
       Math.max(

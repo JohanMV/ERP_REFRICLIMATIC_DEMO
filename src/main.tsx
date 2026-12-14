@@ -142,7 +142,7 @@ function SettingsView() {
           {(
             [
               ['validity', 'Vigencia sugerida de cotización'],
-              ['cycle', 'Días por ciclo'],
+              ['cycle', 'Días por periodo de alquiler'],
               ['notice', 'Aviso de recojo (días)'],
             ] as const
           ).map(([key, label]) => (

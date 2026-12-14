@@ -48,6 +48,7 @@ export type FormKind =
   | 'pickup'
   | 'serviceStatus'
 export type Action = {
+  stay?: boolean
   kind: FormKind
   id?: string
   customer?: string

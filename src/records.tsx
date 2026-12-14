@@ -1,3 +1,4 @@
+import { dueCaption, paymentDatesAt, promiseDelay } from './history'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -389,6 +390,7 @@ export function DueTable({
   asOf?: string
 }) {
   const { s, open } = useERP()
+  const paid = paymentDatesAt(s, asOf)
   return (
     <Table
       title={collection ? 'Cartera por cuota' : 'Cronograma de cuotas'}
@@ -399,7 +401,7 @@ export function DueTable({
         'Importe',
         'Cobrado',
         'Saldo',
-        'Mora',
+        'Situación al cierre',
         'Estado',
         'Moneda original',
         '',
@@ -410,23 +412,6 @@ export function DueTable({
       rows={rows.map((r) => {
         const last = latestCollectionActivity(s, r, asOf)
         const st = !r.balance ? 'Pagada' : r.late ? 'Vencida' : 'Por vencer'
-        const finalPayment =
-          !r.balance &&
-          s.payments
-            .filter(
-              (p) =>
-                p.status === 'Confirmado' &&
-                p.on <= asOf &&
-                p.alloc.some((a) => a.due === r.id),
-            )
-            .map((p) => p.on)
-            .sort()
-            .at(-1)
-        const delay = finalPayment
-          ? Math.round(
-              (Date.parse(finalPayment) - Date.parse(r.due)) / 86400000,
-            )
-          : 0
         return recordRow(
           r.id,
           [
@@ -436,13 +421,7 @@ export function DueTable({
             viewMoney(s, r.amount, r.currency),
             money(viewTotals([r], s).collected, s.currency),
             viewMoney(s, r.balance, r.currency),
-            r.late
-              ? r.age + ' días'
-              : finalPayment
-                ? delay > 0
-                  ? 'Pagada con ' + delay + ' días de retraso'
-                  : 'Pagada a tiempo'
-                : '—',
+            dueCaption(r, asOf, paid),
             st,
             r.currency,
             'Abonar',
@@ -710,6 +689,7 @@ export function RecordTable({
   }
   if (kind === 'facturas') {
     title = 'Registro de facturas'
+    const paid = paymentDatesAt(s, asOf)
     cols = [
       'Factura',
       'Cliente',
@@ -720,7 +700,7 @@ export function RecordTable({
       'Pendiente',
       'Estado',
       'Vencido',
-      'Próxima cuota',
+      'Vencimientos por cuota',
       'Documental',
       'Situación del pago',
       'Concepto',
@@ -762,10 +742,17 @@ export function RecordTable({
             money(t.balance, s.currency),
             st,
             money(t.late, s.currency),
-            all
-              .filter((d) => d.invoice === i.id && d.balance > 0)
-              .sort((a, b) => a.due.localeCompare(b.due))
-              .map((d) => date(d.due))[0] || '—',
+            dues
+              .map(
+                (d) =>
+                  'Cuota ' +
+                  d.n +
+                  ' · ' +
+                  dueCaption(d, asOf, paid) +
+                  ' · Saldo ' +
+                  viewMoney(s, d.balance, d.currency),
+              )
+              .join(' | ') || '—',
             i.docState || 'Emitida',
             !issuedAt(s, i, asOf)
               ? '—'
@@ -780,6 +767,14 @@ export function RecordTable({
           ],
           {
             0: ref(kind, i.id),
+            9: dues.length
+              ? dues.map((d) => (
+                  <div key={d.id}>
+                    Cuota {d.n} · {dueCaption(d, asOf, paid)} · Saldo{' '}
+                    {viewMoney(s, d.balance, d.currency)}
+                  </div>
+                ))
+              : '—',
             1: ref('clientes', i.customer, c(i.customer)),
             2: ref('alquileres', i.rental),
             7: <Badge>{st}</Badge>,
@@ -869,8 +864,11 @@ export function RecordTable({
           [
             c(p.customer),
             i.id,
-            String(get(s.dues, p.due).n),
-            date(p.on),
+            String(get(s.dues, p.due).n) +
+              ' · Vence ' +
+              date(get(s.dues, p.due).due),
+            date(p.on) +
+              (promiseState(s, p) === 'Incumplido' ? promiseDelay(p.on) : ''),
             viewMoney(s, p.amount, i.currency),
             p.actor,
             promiseState(s, p),
@@ -1776,7 +1774,8 @@ export function Reports() {
                       <b
                         style={{
                           width:
-                            (100 * Math.max(0, report.cashTotal)) / maxAnnual + '%',
+                            (100 * Math.max(0, report.cashTotal)) / maxAnnual +
+                            '%',
                         }}
                       />
                     </i>
@@ -1927,6 +1926,16 @@ export function Reports() {
                   )
           }
         />
+      )}
+      {tab === 'Antigüedad' && (
+        <details className="panel">
+          <summary>Cuotas pendientes al {date(range.to)}</summary>
+          <DueTable
+            rows={selected.rows.filter((row) => row.balance > 0)}
+            readOnly
+            asOf={range.to}
+          />
+        </details>
       )}
       {tab === 'Cobros por mes' && (
         <Table

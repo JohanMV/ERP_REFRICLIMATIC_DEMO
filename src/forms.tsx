@@ -381,11 +381,17 @@ export function FormDialog({ a, close }: { a: Action; close: () => void }) {
       )}
       {currencySelect}
       {input('quantity', 'Unidades', 'number', true, { min: 1, max: 18 })}
-      {input('cycles', 'Ciclos', 'number', true, { min: 1 })}
-      {input('price', 'Tarifa por unidad y ciclo', 'number', true, {
-        min: '.01',
-        step: '.01',
-      })}
+      {input('cycles', 'Periodos de alquiler', 'number', true, { min: 1 })}
+      {input(
+        'price',
+        'Tarifa por unidad y periodo de alquiler',
+        'number',
+        true,
+        {
+          min: '.01',
+          step: '.01',
+        },
+      )}
       {input('discount', 'Descuento', 'number', true, { min: 0, step: '.01' })}
       {input('extras', 'Cargos adicionales', 'number', true, {
         min: 0,
@@ -734,7 +740,7 @@ export function FormDialog({ a, close }: { a: Action; close: () => void }) {
           : 'Operación guardada.',
       )
       close()
-      if (go) nav(go)
+      if (go && !a.stay) nav(go)
     } catch (err) {
       if (key) await removeFile(key).catch(() => undefined)
       E(

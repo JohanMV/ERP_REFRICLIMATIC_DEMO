@@ -1,4 +1,4 @@
-import { CUT, days, shift } from './domain'
+import { date, CUT, days, shift } from './domain'
 import type { Invoice, Ledger, Payment, Rental, State } from './domain'
 import { inside } from './period'
 import type { Range } from './period'
@@ -144,4 +144,54 @@ export function periodMetrics(s: State, range: Range, origin = '') {
     active: s.rentals.filter((r) => activeAt(r, close)).length,
     utilization: fleetDays ? (100 * used) / fleetDays : 0,
   }
+}
+
+export function deadline(due: string, close = CUT) {
+  const distance = days(close, due)
+  const span =
+    Math.abs(distance) + (Math.abs(distance) === 1 ? ' día' : ' días')
+  if (!distance) return 'Vence hoy · ' + date(due)
+  return (
+    date(due) +
+    ' · ' +
+    (distance < 0
+      ? span + ' de atraso'
+      : (distance === 1 ? 'Falta ' : 'Faltan ') + span)
+  )
+}
+export function paymentDatesAt(s: State, close: string) {
+  const dates = new Map<string, string>()
+  for (const p of cashMovements(s)) {
+    if (p.on > close || p.movement === 'Reversión') continue
+    if (
+      p.status === 'Revertido' &&
+      s.events.some(
+        (e) =>
+          e.entity === p.id && e.on <= close && e.note.startsWith('Reversión'),
+      )
+    )
+      continue
+    for (const a of p.alloc)
+      if ((dates.get(a.due) || '') < p.on) dates.set(a.due, p.on)
+  }
+  return dates
+}
+export function dueCaption(
+  row: Ledger[number],
+  close: string,
+  paid: Map<string, string>,
+) {
+  if (row.balance)
+    return (
+      (row.late ? 'Vencida · ' : row.due > close ? 'Por vencer · ' : '') +
+      deadline(row.due, close)
+    )
+  const on = paid.get(row.id)
+  return 'Vence ' + date(row.due) + ' · Pagada' + (on ? ' el ' + date(on) : '')
+}
+export function promiseDelay(on: string, close = CUT) {
+  const n = days(on, close)
+  return n > 0
+    ? ' · ' + n + (n === 1 ? ' día' : ' días') + ' de incumplimiento'
+    : ''
 }

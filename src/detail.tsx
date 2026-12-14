@@ -1,4 +1,7 @@
+import { documentText } from './pdf'
 import { useState } from 'react'
+import { Portfolio, Cycle } from './expediente'
+import { operation } from './operation'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Plus, Paperclip, Snowflake } from 'lucide-react'
 import {
@@ -30,7 +33,7 @@ import {
 } from './records'
 export function Detail({ kind, id }: { kind: string; id: string }) {
   const { s, open, notify } = useERP(),
-    [tab, T] = useState('Resumen')
+    [tab, T] = useState(kind === 'clientes' ? 'Vista integral' : 'Resumen')
   const client =
       kind === 'clientes' ? s.customers.find((x) => x.id === id) : undefined,
     inv = kind === 'facturas' ? s.invoices.find((x) => x.id === id) : undefined,
@@ -180,7 +183,8 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
     )
   const tabs = client
     ? [
-        'Resumen',
+        'Vista integral',
+        'Datos',
         'Contactos',
         'Cotizaciones',
         'Contratos',
@@ -189,7 +193,7 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
         'Pagos',
         'Compromisos',
         'Documentos',
-        'Historial',
+        'Auditoría',
       ]
     : r
       ? [
@@ -265,11 +269,14 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
     prop('Condiciones acordadas', z.terms)
     prop(
       'Cantidad y duración',
-      z.units + ' unidad(es) · ' + z.cycles + ' ciclo(s)',
+      z.units + ' unidad(es) · ' + z.cycles + ' periodo(s) de alquiler',
     )
     if (q) {
       prop('Oferta', viewMoney(s, q.amount, q.currency))
-      prop('Tarifa por unidad y ciclo', viewMoney(s, q.price, q.currency))
+      prop(
+        'Tarifa por unidad y periodo de alquiler',
+        viewMoney(s, q.price, q.currency),
+      )
       prop('Vigencia', date(q.issued) + ' — ' + date(q.until))
       const linked = s.rentals.find((r) => r.quote === q.id)
       if (linked)
@@ -298,7 +305,7 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
       const offer = s.quotes.find((quote) => quote.id === r.quote)
       if (offer) {
         prop(
-          'Tarifa cotizada por unidad y ciclo',
+          'Tarifa cotizada por unidad y periodo de alquiler',
           viewMoney(s, offer.price, offer.currency),
         )
         prop(
@@ -384,12 +391,35 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
         title={title}
         sub={
           client
-            ? id + ' · ' + client.sector
+            ? [id, client.tax, client.sector, client.contacts[0]?.name]
+                .filter(Boolean)
+                .join(' · ')
             : unit
               ? modelOf(unit.model).name
               : customerName(s, customer)
         }
-        actions={state && <Badge>{state}</Badge>}
+        actions={
+          client ? (
+            <Badge>
+              {hasLate
+                ? 'Mora pendiente'
+                : s.rentals.some(
+                      (x) => x.customer === id && x.delivered && !x.returned,
+                    )
+                  ? 'Activo'
+                  : s.rentals.some(
+                        (x) =>
+                          x.customer === id && rentalState(x) === 'Reservado',
+                      )
+                    ? 'Reservado'
+                    : hasBalance
+                      ? 'Pendiente'
+                      : 'Al día'}
+            </Badge>
+          ) : (
+            state && <Badge>{state}</Badge>
+          )
+        }
       />
       <div className="actions wrap">
         {actions.map((a, i) => (
@@ -428,16 +458,22 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
         )}
       </div>
       <Tabs items={tabs} value={tab} set={T} />
-      {tab === 'Resumen' ? (
+      {tab === 'Vista integral' && client ? (
+        <Portfolio client={client} rows={rows} />
+      ) : tab === 'Resumen' || tab === 'Datos' ? (
         <>
           {(client || r || inv) && (
             <>
               <Summary
                 items={(
                   [
-                    ['Contratado', contracted],
-                    ['Facturado', sum.amount],
-                    ...(r || client
+                    ...(r && contracted === sum.amount
+                      ? [['Contratado y facturado', contracted]]
+                      : [
+                          ['Contratado', contracted],
+                          ['Facturado', sum.amount],
+                        ]),
+                    ...((r || client) && contracted > sum.amount
                       ? [['Por facturar', Math.max(0, contracted - sum.amount)]]
                       : []),
                     ['Cobrado', sum.collected],
@@ -471,7 +507,12 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
               ))}
             </dl>
           </section>
-          {(r || inv) && <DueTable rows={rows} />}{' '}
+          {r && (
+            <section className="panel">
+              <Cycle op={operation(s, rows, r)} />
+            </section>
+          )}
+          {inv && <DueTable rows={rows} />}{' '}
           {p && (
             <>
               <Table
@@ -500,7 +541,7 @@ export function Detail({ kind, id }: { kind: string; id: string }) {
         </>
       ) : tab === 'Documentos' ? (
         <Docs items={items} extra={unit ? undefined : extra} />
-      ) : tab === 'Historial' ? (
+      ) : tab === 'Historial' || tab === 'Auditoría' ? (
         <Timeline customer={customer} entities={client ? undefined : related} />
       ) : tab === 'Cuotas' ? (
         <DueTable rows={rows} />
@@ -563,8 +604,8 @@ export function Sheet({ doc }: { doc: Doc }) {
       <div className="paper-lines">
         {doc.lines.map(([k, v], i) => (
           <div key={i}>
-            <span>{k}</span>
-            <b>{v}</b>
+            <span>{documentText(k)}</span>
+            <b>{documentText(v)}</b>
           </div>
         ))}
       </div>

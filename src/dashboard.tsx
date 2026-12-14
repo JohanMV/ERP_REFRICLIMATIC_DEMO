@@ -1,3 +1,4 @@
+import { deadline, promiseDelay } from './history'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -50,13 +51,19 @@ export function alerts(s: State) {
       .filter((p) => promiseState(s, p) === 'Incumplido')
       .map((p) => ({
         title: 'Compromiso incumplido',
-        sub: get(s.customers, p.customer).name,
+        sub:
+          get(s.customers, p.customer).name +
+          ' · Prometido ' +
+          date(p.on) +
+          promiseDelay(p.on) +
+          ' · ' +
+          viewMoney(s, p.amount, get(s.invoices, p.invoice).currency),
         to: '/facturas/' + p.invoice,
       })),
     ...rows
       .filter((r) => r.late > 0)
       .map((r) => ({
-        title: 'Cuota vencida · ' + r.age + ' días',
+        title: 'Cuota vencida · ' + deadline(r.due),
         sub: r.invoice + ' · ' + viewMoney(s, r.balance, r.currency),
         to: '/facturas/' + r.invoice,
       })),
@@ -67,7 +74,7 @@ export function alerts(s: State) {
         sub:
           r.invoice +
           ' · ' +
-          date(r.due) +
+          deadline(r.due) +
           ' · ' +
           viewMoney(s, r.balance, r.currency),
         to: '/facturas/' + r.invoice,
@@ -401,7 +408,7 @@ export function Dashboard() {
           'Contrato',
           'Saldo pendiente',
           'Saldo vencido',
-          'Antigüedad',
+          'Vencimiento más antiguo',
           'Estado',
           '',
         ]}
@@ -447,7 +454,7 @@ export function Dashboard() {
             </Link>,
             money(balance, c),
             <b className="negative">{money(late, c)}</b>,
-            first.age + ' días',
+            deadline(first.due, range.to),
             <Badge>Vencida</Badge>,
             <Link
               className="icon"
