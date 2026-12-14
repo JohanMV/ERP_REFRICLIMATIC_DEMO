@@ -28,7 +28,7 @@ export function legacySeed(): State {
     version: 2,
     exchangeRate: DEFAULT_EXCHANGE_RATE,
     seq: 2000,
-    actor: 'Ventas y contabilidad',
+    actor: 'Maritza',
     currency: 'USD',
     validity: 15,
     cycle: 30,
@@ -336,7 +336,7 @@ export function legacySeed(): State {
     amount: 300000,
     on: '2026-12-05',
     created: '2026-12-03',
-    actor: 'Ventas y contabilidad',
+    actor: 'Maritza',
   })
   const january = contract(
     17,
@@ -438,7 +438,7 @@ export function legacySeed(): State {
           amount: monthly,
           on: '2026-12-15',
           created: '2026-12-04',
-          actor: 'Ventas y contabilidad',
+          actor: 'Maritza',
         })
     }
     if (c === 19) {

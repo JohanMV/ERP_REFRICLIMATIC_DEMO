@@ -449,7 +449,7 @@ export function DueTable({
             ...(collection
               ? [
                   r.rental,
-                  last?.actor || 'Ventas y contabilidad',
+                  last?.actor || 'Maritza',
                   last?.note || 'Sin gestión',
                   last ? date(last.next) : '—',
                 ]

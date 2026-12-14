@@ -102,10 +102,10 @@ test('Panel, resoluciones y navegación sin errores', async ({ page }, info) => 
   await page.keyboard.press('Control+k')
   await page
     .getByPlaceholder('Buscar cliente, contrato, equipo o factura…')
-    .fill('Empresa Demo 13')
+    .fill('Pepsi')
   await page.getByRole('dialog').getByRole('link').first().click()
   await expect(
-    page.getByRole('heading', { name: 'Empresa Demo 13', exact: true }),
+    page.getByRole('heading', { name: 'Pepsi', exact: true }),
   ).toBeVisible()
   for (const p of [
     'cotizaciones',
@@ -191,7 +191,7 @@ test('Cobranza parcial, recibos PDF, adjunto persistente, compromiso y reversió
     const dl = await ev,
       buf = await readFile((await dl.path())!)
     expect(buf.toString('latin1')).toContain('%PDF-')
-    expect(buf.toString('latin1')).toContain('Empresa Demo 13')
+    expect(buf.toString('latin1')).toContain('Pepsi')
     expect(buf.toString('latin1')).toContain(amount)
     expect(buf.toString('latin1')).toContain('US$ ' + amount)
     expect(buf.toString('latin1')).toContain('DEMO-' + suffix)
@@ -329,10 +329,10 @@ test('Cobranza parcial, recibos PDF, adjunto persistente, compromiso y reversió
   await page.getByRole('button', { name: 'PEN', exact: true }).click()
   await page.goto('/dashboard')
   await expect(
-    page.getByRole('row').filter({ hasText: 'Empresa Demo 13' }),
+    page.getByRole('row').filter({ hasText: 'Pepsi' }),
   ).toContainText('3,450.00')
   await page.goto('/cobranzas')
-  await expect(quota.filter({ hasText: 'Empresa Demo 13' })).toContainText('3,450.00')
+  await expect(quota.filter({ hasText: 'Pepsi' })).toContainText('3,450.00')
   await page.goto(paymentUrl)
   await page.getByRole('button', { name: 'Revertir pago' }).click()
   await page.getByLabel('Motivo de reversión').fill('Ensayo de reversión')
@@ -357,7 +357,7 @@ test('Cobranza parcial, recibos PDF, adjunto persistente, compromiso y reversió
   ).toBe(10)
   await page.goto('/clientes/CLI-013')
   await expect(
-    page.getByRole('heading', { name: 'Empresa Demo 13', exact: true }),
+    page.getByRole('heading', { name: 'Pepsi', exact: true }),
   ).toBeVisible()
   expect(
     await page.evaluate(
@@ -389,7 +389,7 @@ test('Venta nueva hasta devolución desde formularios', async ({ page }) => {
   await page.getByRole('button', { name: 'Descargar PDF', exact: true }).click()
   expect(
     (await readFile((await (await quoteDownload).path())!)).toString('latin1'),
-  ).toContain('Empresa Demo 01')
+  ).toContain('RomEx')
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await page.getByRole('button', { name: 'Actualizar cotización' }).click()
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click()
@@ -408,7 +408,7 @@ test('Venta nueva hasta devolución desde formularios', async ({ page }) => {
     page
       .getByRole('row')
       .filter({ hasText: 'CH-006' })
-      .getByTitle(/ALQ-DEMO.*Empresa Demo 01/)
+      .getByTitle(/ALQ-DEMO.*RomEx/)
       .first(),
   ).toBeVisible()
   await page.goto(rental)
@@ -465,12 +465,12 @@ test('PDF inválido, límite, exportación filtrada y recuperación explícita',
   await expect(page.getByRole('alert')).toContainText('5 MB')
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await page.goto('/cobranzas')
-  await page.getByLabel('Buscar en Cartera por cuota').fill('Empresa Demo 13')
+  await page.getByLabel('Buscar en Cartera por cuota').fill('Pepsi')
   const getCsv = page.waitForEvent('download')
   await page.getByRole('button', { name: 'CSV', exact: true }).click()
   const csv = await readFile((await (await getCsv).path())!, 'utf8')
-  expect(csv).toContain('Empresa Demo 13')
-  expect(csv).not.toContain('Empresa Demo 17')
+  expect(csv).toContain('Pepsi')
+  expect(csv).not.toContain('Laive')
   await page.evaluate((k) => localStorage.setItem(k, '{"version":9}'), key)
   await page.reload()
   await expect(
@@ -611,7 +611,7 @@ test('Flota de diez equipos en panel, calendario, reportes y expedientes', async
   await page.goto('/equipos/CH-016')
   await page.getByRole('button', { name: 'Documentos', exact: true }).click()
   await expect(
-    page.getByRole('row').filter({ hasText: 'Empresa Demo 13' }).first(),
+    page.getByRole('row').filter({ hasText: 'Pepsi' }).first(),
   ).toBeVisible()
   await page.keyboard.press('Control+k')
   await page
@@ -700,14 +700,14 @@ test('Panel histórico por año, todos, mes y rango con preferencia persistente'
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(5)
 })
 
-test('Auditoría de Empresa Demo 08 y descarga de un recibo original de 2023', async ({
+test('Auditoría de Globalplast y descarga de un recibo original de 2023', async ({
   page,
 }, info) => {
   await page.goto('/dashboard')
   await page.getByRole('button', { name: /Buscar en el ERP/ }).click()
   await page
     .getByPlaceholder('Buscar cliente, contrato, equipo o factura…')
-    .fill('Empresa Demo 08')
+    .fill('Globalplast Perú')
   await page.getByRole('dialog').getByRole('link').first().click()
   await expect(page).toHaveURL(/clientes\/CLI-008/)
   await page.getByRole('button', { name: 'Contratos', exact: true }).click()
@@ -731,7 +731,7 @@ test('Auditoría de Empresa Demo 08 y descarga de un recibo original de 2023', a
     .getByPlaceholder('Buscar cliente, contrato, equipo o factura…')
     .fill(doc!.slice(4))
   await page.getByRole('dialog').getByRole('link').first().click()
-  await expect(page.locator('.sheet')).toContainText('Empresa Demo 08')
+  await expect(page.locator('.sheet')).toContainText('Globalplast Perú')
   await expect(page.locator('.sheet')).toContainText('/2023')
   await expect(page.locator('.sheet')).toContainText('5,750.00')
   const download = page.waitForEvent('download')

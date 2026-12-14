@@ -120,7 +120,7 @@ describe('Historial 2023–2026', () => {
       quote: '',
       service: '',
       on: CUT,
-      actor: 'Ventas y contabilidad',
+      actor: 'Maritza',
       title: 'Adjunto de usuario.pdf',
       fields: [],
       lines: [],

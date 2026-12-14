@@ -1,6 +1,6 @@
 # REFRICLIMATIC ERP — Demo
 
-Demo frontend de gestión de alquileres, flota, facturación y cobranzas. Las empresas, contactos y operaciones son ficticios; el corte de demostración es el 09/12/2026. Los datos y archivos se guardan en el navegador. No es un sistema productivo ni emite documentos tributarios.
+Demo frontend de gestión de alquileres, flota, facturación y cobranzas. Los nombres de empresas se usan como referencias de la demo; los contactos y las operaciones son ficticios; el corte de demostración es el 09/12/2026. Los datos y archivos se guardan en el navegador. No es un sistema productivo ni emite documentos tributarios.
 
 ## Ejecutar
 

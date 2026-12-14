@@ -109,7 +109,7 @@ function SettingsView() {
                 })
               }
             >
-              <option>Ventas y contabilidad</option>
+              <option>Maritza</option>
               <option>Gerencia</option>
               <option>Operaciones</option>
             </select>
@@ -315,7 +315,7 @@ function Utility({ a, close }: { a: Action; close: () => void }) {
       ],
       [
         'Estimación de ahorro',
-        'Ajustar tiempos y volúmenes con Ventas y contabilidad',
+        'Ajustar tiempos y volúmenes con Maritza',
         '/ahorro',
       ],
     ].map(([title, sub, to]) => ({ title, sub, to }))
@@ -687,14 +687,14 @@ function App() {
               </button>
               <label className="top-profile">
                 <span className="avatar">
-                  {s.actor === 'Ventas y contabilidad'
+                  {s.actor === 'Maritza'
                     ? 'MA'
                     : s.actor.slice(0, 2).toUpperCase()}
                 </span>
                 <span>
                   <b>{s.actor}</b>
                   <small>
-                    {s.actor === 'Ventas y contabilidad'
+                    {s.actor === 'Maritza'
                       ? 'Ventas y contabilidad'
                       : 'Perfil simulado'}
                   </small>
@@ -709,7 +709,7 @@ function App() {
                     })
                   }
                 >
-                  <option>Ventas y contabilidad</option>
+                  <option>Maritza</option>
                   <option>Gerencia</option>
                   <option>Operaciones</option>
                 </select>
