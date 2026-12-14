@@ -12,7 +12,7 @@ export function readState(): State {
   }
   const stored = JSON.parse(value)
   const state = upgradeState(stored)
-  if (stored.version !== state.version) save(state)
+  if (stored !== state) save(state)
   return state
 }
 export function save(s: State) {

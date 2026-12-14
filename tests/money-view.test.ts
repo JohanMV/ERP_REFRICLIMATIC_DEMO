@@ -148,6 +148,29 @@ it('migra clientes por código y conserva operaciones, preferencias y originales
   expect(upgradeState(upgraded)).toEqual(upgraded)
 })
 
+it('recupera los nombres de la publicación anterior sin borrar cambios locales', () => {
+  const state = seed()
+  state.actor = 'Ventas y contabilidad'
+  state.currency = 'USD'
+  get(state.customers, 'CLI-001').name = 'Empresa Demo 01'
+  get(state.customers, 'CLI-002').name = 'Nombre editado localmente'
+  get(state.customers, 'CLI-013').name = 'Empresa Demo 13'
+  const receipt = state.docs.find((doc) => doc.customer === 'CLI-013')!
+  receipt.fields = receipt.fields.map(([label, value]) => [label, label === 'Cliente' ? 'Empresa Demo 13' : value])
+  const attachment = { ...receipt, id: 'ADJ-LOCAL', file: 'pdf-original', bytes: 100 }
+  state.docs.push(attachment)
+  const payments = structuredClone(state.payments)
+  const upgraded = upgradeState(state)
+  expect(get(upgraded.customers, 'CLI-001').name).toBe('RomEx')
+  expect(get(upgraded.customers, 'CLI-002').name).toBe('Nombre editado localmente')
+  expect(get(upgraded.docs, receipt.id).fields).toContainEqual(['Cliente', 'Pepsi'])
+  expect(get(upgraded.docs, attachment.id)).toEqual(attachment)
+  expect(upgraded.actor).toBe('Maritza')
+  expect(upgraded.currency).toBe('USD')
+  expect(upgraded.payments).toEqual(payments)
+  expect(upgradeState(upgraded)).toBe(upgraded)
+})
+
 it('cancela un compromiso pendiente conservando el saldo y el historial de mora', () => {
   const state = seed()
   const before = ledger(state)

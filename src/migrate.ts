@@ -10,7 +10,7 @@ type LegacyState = Omit<State, 'version' | 'exchangeRate'> & { version: 1 }
 
 export function upgradeState(stored: State | LegacyState) {
   if (stored?.version === 1)
-    return migrateHistory(
+    return restorePublishedNames(migrateHistory(
       migrateFleet(
         updateCompanyNames(
           validateState({
@@ -20,11 +20,45 @@ export function upgradeState(stored: State | LegacyState) {
           }),
         ),
       ),
-    )
+    ))
   const state = validateState(stored as State)
-  return state.version === 4
+  return restorePublishedNames(state.version === 4
     ? state
-    : migrateHistory(state.version === 2 ? migrateFleet(state) : state)
+    : migrateHistory(state.version === 2 ? migrateFleet(state) : state))
+}
+
+// Repair only values written by the briefly published anonymous seed.
+function restorePublishedNames(state: State): State {
+  let changed = false
+  const originalName = (id: string) => {
+    const preset = presetById.get(id)
+    const match = /^CLI-(\d{3})$/.exec(id)
+    return preset && match
+      ? { preset, anonymous: 'Empresa Demo ' + match[1].slice(1) }
+      : undefined
+  }
+  const customers = state.customers.map((customer) => {
+    const entry = originalName(customer.id)
+    if (!entry || customer.name !== entry.anonymous) return customer
+    changed = true
+    return { ...customer, name: entry.preset.name }
+  })
+  const docs = state.docs.map((doc) => {
+    const entry = originalName(doc.customer)
+    if (!entry || doc.file) return doc
+    let updated = false
+    const fields = doc.fields.map(([label, value]): [string, string] => {
+      if (label !== 'Cliente' || value !== entry.anonymous) return [label, value]
+      updated = true
+      return [label, entry.preset.name]
+    })
+    if (!updated) return doc
+    changed = true
+    return { ...doc, fields }
+  })
+  const actor = state.actor === 'Ventas y contabilidad' ? 'Maritza' : state.actor
+  if (actor !== state.actor) changed = true
+  return changed ? validateState({ ...state, actor, customers, docs }) : state
 }
 
 function updateCompanyNames(state: State): State {
